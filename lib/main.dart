@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'bloc/books_bloc.dart';
 import 'bloc/books_event.dart';
+import 'data/books_repository.dart';
 import 'firebase_options.dart';
 import 'ui/screens/catalog_screen.dart';
 import 'ui/screens/login_screen.dart';
@@ -31,10 +32,13 @@ class MyApp extends StatelessWidget {
               body: Center(child: CircularProgressIndicator()),
             );
           }
-          if (snapshot.hasData) {
+          final user = snapshot.data;
+          if (user != null) {
             return BlocProvider(
-              create: (_) => BooksBloc()..add(BooksLoadRequested()),
-              child: const CatalogScreen(),
+              key: ValueKey(user.uid),
+              create: (_) => BooksBloc(repository: BooksRepository())
+                ..add(BooksStarted(user.uid)),
+              child: CatalogScreen(uid: user.uid),
             );
           }
           return const LoginScreen();
