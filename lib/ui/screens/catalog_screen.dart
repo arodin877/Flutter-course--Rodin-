@@ -1,391 +1,300 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_application_1/bloc/books_bloc.dart';
-import 'package:flutter_application_1/bloc/books_event.dart';
-import 'package:flutter_application_1/bloc/books_state.dart';
-import 'package:flutter_application_1/domain/entities/book.dart';
-import 'package:flutter_application_1/ui/widgets/book_card.dart';
+import '../../bloc/books_bloc.dart';
+import '../../bloc/books_event.dart';
+import '../../bloc/books_state.dart';
+import '../../domain/entities/book.dart';
+import '../widgets/add_book_sheet.dart';
+import '../widgets/book_card.dart';
+import 'book_details_screen.dart';
 
 class CatalogScreen extends StatefulWidget {
-  const CatalogScreen({super.key});
+  final String uid;
+
+  const CatalogScreen({super.key, required this.uid});
 
   @override
   State<CatalogScreen> createState() => _CatalogScreenState();
 }
 
 class _CatalogScreenState extends State<CatalogScreen> {
-  final Set<String> _likedIds = {};
-  bool _showOnlyFavorites = false;
-
-  bool _showForm = false;
-  bool _isSubmitting = false;
-  final TextEditingController _titleController = TextEditingController();
-  final TextEditingController _authorController = TextEditingController();
-  BookCategory _selectedCategory = BookCategory.novel;
+  final TextEditingController _searchController = TextEditingController();
 
   @override
   void dispose() {
-    _titleController.dispose();
-    _authorController.dispose();
+    _searchController.dispose();
     super.dispose();
   }
 
-  Future<void> _addBook() async {
-    final title = _titleController.text.trim();
-    final author = _authorController.text.trim();
-    if (title.isEmpty) return;
-
-    setState(() {
-      _isSubmitting = true;
-    });
-
-    try {
-      final newBook = Book(
-        id: '',
-        title: title,
-        author: author.isNotEmpty ? author : 'Неизвестный автор',
-        year: 2026,
-        categories: [_selectedCategory],
-        description: '',
-        coverColor: const Color(0xFF2E7D6F),
-      );
-
-      await FirebaseFirestore.instance
-          .collection('books')
-          .add(newBook.toJson());
-
-      _titleController.clear();
-      _authorController.clear();
-      if (mounted) {
-        setState(() {
-          _selectedCategory = BookCategory.novel;
-          _showForm = false;
-        });
-      }
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Не удалось добавить книгу: $e'),
-          backgroundColor: Colors.red.shade700,
-        ),
-      );
-    } finally {
-      if (mounted) {
-        setState(() {
-          _isSubmitting = false;
-        });
-      }
-    }
-  }
-
-  void _toggleLike(String id) {
-    setState(() {
-      if (_likedIds.contains(id)) {
-        _likedIds.remove(id);
-      } else {
-        _likedIds.add(id);
-      }
-    });
-  }
-
-  Widget _buildAddForm() {
-    return Padding(
-      padding: const EdgeInsets.only(top: 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          TextField(
-            controller: _titleController,
-            enabled: !_isSubmitting,
-            decoration: InputDecoration(
-              hintText: 'Название книги...',
-              isDense: true,
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 12,
-                vertical: 10,
-              ),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              Expanded(
-                flex: 3,
-                child: TextField(
-                  controller: _authorController,
-                  enabled: !_isSubmitting,
-                  decoration: InputDecoration(
-                    hintText: 'Автор...',
-                    isDense: true,
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 10,
-                    ),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                flex: 2,
-                child: DropdownButtonFormField<BookCategory>(
-                  value: _selectedCategory,
-                  isExpanded: true,
-                  decoration: InputDecoration(
-                    isDense: true,
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 9,
-                    ),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  items: BookCategory.values.map((category) {
-                    return DropdownMenuItem<BookCategory>(
-                      value: category,
-                      child: Text(
-                        category.label,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 14),
-                      ),
-                    );
-                  }).toList(),
-                  onChanged: _isSubmitting
-                      ? null
-                      : (value) {
-                          if (value != null) {
-                            setState(() {
-                              _selectedCategory = value;
-                            });
-                          }
-                        },
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          ElevatedButton(
-            onPressed: _isSubmitting ? null : _addBook,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF2E7D6F),
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-            child: _isSubmitting
-                ? const SizedBox(
-                    width: 16,
-                    height: 16,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: Colors.white,
-                    ),
-                  )
-                : const Text('Добавить книгу'),
-          ),
-        ],
+  void _openAddSheet(BuildContext context) {
+    final bloc = context.read<BooksBloc>();
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-    );
-  }
-
-  Widget _buildBody(BuildContext context, BooksState state) {
-    if (state is BooksLoadInProgress) {
-      return const Center(
-        child: CircularProgressIndicator(color: Color(0xFF2E7D6F)),
-      );
-    }
-
-    if (state is BooksLoadFailure) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                state.message,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 16,
-                  color: Colors.redAccent,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-              const SizedBox(height: 16),
-              ElevatedButton(
-                onPressed: () {
-                  context.read<BooksBloc>().add(BooksLoadRequested());
-                },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF2E7D6F),
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-                child: const Text('Обновить'),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
-    final allBooks = (state as BooksLoadSuccess).books;
-    final filteredBooks = _showOnlyFavorites
-        ? allBooks.where((book) => _likedIds.contains(book.id)).toList()
-        : allBooks;
-
-    if (filteredBooks.isEmpty) {
-      return const Center(
-        child: Text(
-          'Ничего не нашлось',
-          style: TextStyle(fontSize: 16, color: Colors.grey),
-        ),
-      );
-    }
-
-    return ListView.builder(
-      padding: const EdgeInsets.all(16),
-      itemCount: filteredBooks.length,
-      itemBuilder: (context, index) {
-        final book = filteredBooks[index];
-        return BookCard(
-          book: book,
-          isLiked: _likedIds.contains(book.id),
-          onLikeTap: () => _toggleLike(book.id),
-        );
-      },
+      builder: (_) => BlocProvider.value(
+        value: bloc,
+        child: const AddBookSheet(),
+      ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFF5F5F5),
-      body: SafeArea(
-        child: BlocBuilder<BooksBloc, BooksState>(
-          builder: (context, state) {
-            final totalCount =
-                state is BooksLoadSuccess ? state.books.length : 0;
+    return BlocBuilder<BooksBloc, BooksState>(
+      builder: (context, state) {
+        final success = state is BooksLoadSuccess ? state : null;
+        final visibleBooks = success?.visibleBooks ?? const <Book>[];
+        final totalCount = success?.allBooks.length ?? 0;
+        final likedCount = success?.likedIds.length ?? 0;
+        final showOnlyFavorites = success?.showOnlyFavorites ?? false;
+        final selectedCategory = success?.selectedCategory;
+        final sortOption = success?.sortOption ?? BookSortOption.newest;
 
-            return Column(
+        return Scaffold(
+          backgroundColor: const Color(0xFFF5F5F5),
+          body: SafeArea(
+            child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Container(
                   width: double.infinity,
-                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 14),
                   color: Colors.white,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Expanded(
-                            child: Text(
-                              'Каталог книг',
-                              style: TextStyle(
-                                fontSize: 28,
-                                fontWeight: FontWeight.bold,
-                                color: Color(0xFF1A1A1A),
+                          const Text(
+                            'Каталог книг',
+                            style: TextStyle(
+                              fontSize: 28,
+                              fontWeight: FontWeight.bold,
+                              color: Color(0xFF1A1A1A),
+                            ),
+                          ),
+                          Row(
+                            children: [
+                              IconButton(
+                                onPressed: () => _openAddSheet(context),
+                                icon: const Icon(Icons.add),
+                                tooltip: 'Добавить книгу',
                               ),
-                            ),
-                          ),
-                          IconButton(
-                            onPressed: () {
-                              setState(() {
-                                _showForm = !_showForm;
-                              });
-                            },
-                            icon: Icon(
-                              _showForm ? Icons.close : Icons.add,
-                              color: const Color(0xFF2E7D6F),
-                            ),
-                            tooltip: 'Добавить книгу',
-                          ),
-                          IconButton(
-                            onPressed: () => FirebaseAuth.instance.signOut(),
-                            icon: const Icon(
-                              Icons.logout,
-                              color: Colors.grey,
-                            ),
-                            tooltip: 'Выйти',
+                              IconButton(
+                                onPressed: () async {
+                                  await FirebaseAuth.instance.signOut();
+                                },
+                                icon: const Icon(Icons.logout),
+                                tooltip: 'Выйти',
+                              ),
+                            ],
                           ),
                         ],
                       ),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: 2),
                       Text(
-                        '$totalCount книг в каталоге · В избранном: ${_likedIds.length}',
+                        '$totalCount книг · В избранном: $likedCount',
                         style: TextStyle(
                           fontSize: 14,
                           color: Colors.grey.shade600,
                         ),
                       ),
-                      if (_showForm) _buildAddForm(),
                       const SizedBox(height: 12),
-                      GestureDetector(
-                        onTap: () {
-                          setState(() {
-                            _showOnlyFavorites = !_showOnlyFavorites;
-                          });
+                      TextField(
+                        controller: _searchController,
+                        onChanged: (value) {
+                          context
+                              .read<BooksBloc>()
+                              .add(BooksSearchQueryChanged(value));
                         },
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 8,
+                        decoration: InputDecoration(
+                          hintText: 'Поиск по названию...',
+                          prefixIcon: const Icon(Icons.search, size: 20),
+                          suffixIcon: _searchController.text.isNotEmpty
+                              ? IconButton(
+                                  icon: const Icon(Icons.clear, size: 18),
+                                  onPressed: () {
+                                    _searchController.clear();
+                                    context
+                                        .read<BooksBloc>()
+                                        .add(BooksSearchQueryChanged(''));
+                                  },
+                                )
+                              : null,
+                          isDense: true,
+                          filled: true,
+                          fillColor: const Color(0xFFF5F5F5),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: BorderSide.none,
                           ),
-                          decoration: BoxDecoration(
-                            color: _showOnlyFavorites
-                                ? const Color(0xFFE8F4F0)
-                                : Colors.grey.shade100,
-                            borderRadius: BorderRadius.circular(20),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          FilterChip(
+                            label: const Text('Только избранные'),
+                            avatar: Icon(
+                              Icons.favorite,
+                              size: 16,
+                              color: showOnlyFavorites
+                                  ? const Color(0xFFE53935)
+                                  : Colors.grey,
+                            ),
+                            selected: showOnlyFavorites,
+                            selectedColor: const Color(0xFFE8F4F0),
+                            onSelected: (_) {
+                              context
+                                  .read<BooksBloc>()
+                                  .add(BooksFavoritesFilterToggled());
+                            },
                           ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.favorite,
-                                size: 16,
-                                color: _showOnlyFavorites
-                                    ? const Color(0xFFE53935)
-                                    : Colors.grey,
+                          const Spacer(),
+                          DropdownButton<BookSortOption>(
+                            value: sortOption,
+                            underline: const SizedBox.shrink(),
+                            style: const TextStyle(
+                              fontSize: 13,
+                              color: Color(0xFF1A1A1A),
+                            ),
+                            items: BookSortOption.values.map((option) {
+                              return DropdownMenuItem(
+                                value: option,
+                                child: Text(option.label),
+                              );
+                            }).toList(),
+                            onChanged: (value) {
+                              if (value != null) {
+                                context
+                                    .read<BooksBloc>()
+                                    .add(BooksSortChanged(value));
+                              }
+                            },
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.only(right: 6),
+                              child: ChoiceChip(
+                                label: const Text('Все'),
+                                selected: selectedCategory == null,
+                                selectedColor: const Color(0xFFE8F4F0),
+                                onSelected: (_) {
+                                  context
+                                      .read<BooksBloc>()
+                                      .add(BooksCategoryFilterChanged(null));
+                                },
                               ),
-                              const SizedBox(width: 6),
-                              Text(
-                                'Только избранные',
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  color: _showOnlyFavorites
-                                      ? const Color(0xFF2E7D6F)
-                                      : Colors.grey.shade700,
+                            ),
+                            ...BookCategory.values.map((category) {
+                              return Padding(
+                                padding: const EdgeInsets.only(right: 6),
+                                child: ChoiceChip(
+                                  label: Text(category.label),
+                                  selected: selectedCategory == category,
+                                  selectedColor: const Color(0xFFE8F4F0),
+                                  onSelected: (_) {
+                                    context.read<BooksBloc>().add(
+                                          BooksCategoryFilterChanged(category),
+                                        );
+                                  },
                                 ),
-                              ),
-                            ],
-                          ),
+                              );
+                            }),
+                          ],
                         ),
                       ),
                     ],
                   ),
                 ),
                 Expanded(
-                  child: _buildBody(context, state),
+                  child: switch (state) {
+                    BooksLoadInProgress() =>
+                      const Center(child: CircularProgressIndicator()),
+                    BooksLoadFailure(:final message) => Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(24),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                message,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(color: Colors.red),
+                              ),
+                              const SizedBox(height: 12),
+                              ElevatedButton(
+                                onPressed: () {
+                                  context
+                                      .read<BooksBloc>()
+                                      .add(BooksStarted(widget.uid));
+                                },
+                                child: const Text('Обновить'),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    BooksLoadSuccess() => visibleBooks.isEmpty
+                        ? Center(
+                            child: Text(
+                              showOnlyFavorites
+                                  ? 'В избранном пока пусто'
+                                  : 'Ничего не нашлось',
+                              style: const TextStyle(
+                                fontSize: 16,
+                                color: Colors.grey,
+                              ),
+                            ),
+                          )
+                        : ListView.builder(
+                            padding: const EdgeInsets.all(16),
+                            itemCount: visibleBooks.length,
+                            itemBuilder: (context, index) {
+                              final book = visibleBooks[index];
+                              final isLiked =
+                                  success!.likedIds.contains(book.id);
+                              return BookCard(
+                                book: book,
+                                isLiked: isLiked,
+                                onLikeTap: () {
+                                  context
+                                      .read<BooksBloc>()
+                                      .add(BooksFavoriteToggled(book.id));
+                                },
+                                onTap: () {
+                                  final bloc = context.read<BooksBloc>();
+                                  Navigator.of(context).push(
+                                    MaterialPageRoute(
+                                      builder: (_) => BlocProvider.value(
+                                        value: bloc,
+                                        child: BookDetailsScreen(book: book),
+                                      ),
+                                    ),
+                                  );
+                                },
+                              );
+                            },
+                          ),
+                  },
                 ),
               ],
-            );
-          },
-        ),
-      ),
+            ),
+          ),
+        );
+      },
     );
   }
 }

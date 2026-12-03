@@ -1,18 +1,17 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
-typedef JsonMap = Map<String, dynamic>;
-
 enum BookCategory {
-  novel('Роман'),
-  mystic('Мистика'),
-  classic('Классика'),
-  drama('Драма'),
-  poem('Поэма'),
-  epic('Роман-эпопея');
+  novel('Роман', Icons.auto_stories),
+  mystic('Мистика', Icons.auto_awesome),
+  classic('Классика', Icons.account_balance),
+  drama('Драма', Icons.theater_comedy),
+  poem('Поэма', Icons.history_edu),
+  epic('Роман-эпопея', Icons.public);
 
   final String label;
-  const BookCategory(this.label);
+  final IconData icon;
+  const BookCategory(this.label, this.icon);
 }
 
 class Book {
@@ -23,6 +22,7 @@ class Book {
   final List<BookCategory> categories;
   final String? description;
   final Color coverColor;
+  final DateTime createdAt;
 
   const Book({
     required this.id,
@@ -32,41 +32,48 @@ class Book {
     required this.categories,
     this.description,
     required this.coverColor,
+    required this.createdAt,
   });
 
-  factory Book.fromFirestore(DocumentSnapshot<JsonMap> doc) {
-    final data = doc.data() ?? {};
+  factory Book.fromFirestore(DocumentSnapshot doc) {
+    final data = (doc.data() as Map<String, dynamic>?) ?? {};
+    final hexColor = (data['coverColor'] ?? '2E7D6F')
+        .toString()
+        .replaceAll('#', '');
 
-    final rawCategories = data['categories'] as List<dynamic>? ?? [];
-    final parsedCategories = rawCategories.map((e) {
-      try {
-        return BookCategory.values.byName(e.toString());
-      } catch (_) {
-        return BookCategory.novel;
-      }
-    }).toList();
+    final rawList = (data['categories'] as List?) ?? [];
+    final parsedCategories = rawList
+        .map(
+          (item) => BookCategory.values.firstWhere(
+            (e) => e.name == item.toString(),
+            orElse: () => BookCategory.novel,
+          ),
+        )
+        .toList();
 
-    var hexColor = (data['coverColor']?.toString() ?? '')
-        .replaceAll('#', '')
-        .trim();
-    if (hexColor.length != 6) {
-      hexColor = '2E7D6F';
+    final rawDate = data['createdAt'];
+    DateTime parsedDate = DateTime.fromMillisecondsSinceEpoch(0);
+    if (rawDate is Timestamp) {
+      parsedDate = rawDate.toDate();
+    } else if (rawDate is String) {
+      parsedDate = DateTime.tryParse(rawDate) ?? parsedDate;
     }
 
     return Book(
       id: doc.id,
-      title: data['title']?.toString() ?? '',
-      author: data['author']?.toString() ?? 'Неизвестный автор',
-      year: data['year'] is int
-          ? data['year'] as int
-          : int.tryParse(data['year']?.toString() ?? '') ?? 2026,
-      categories: parsedCategories,
-      description: data['description']?.toString() ?? '',
+      title: (data['title'] ?? '').toString(),
+      author: (data['author'] ?? 'Неизвестный автор').toString(),
+      year: int.tryParse((data['year'] ?? 2026).toString()) ?? 2026,
+      categories: parsedCategories.isEmpty
+          ? [BookCategory.novel]
+          : parsedCategories,
+      description: data['description']?.toString(),
       coverColor: Color(int.tryParse('FF$hexColor', radix: 16) ?? 0xFF2E7D6F),
+      createdAt: parsedDate,
     );
   }
 
-  JsonMap toJson() {
+  Map<String, dynamic> toJson() {
     final hexColor = coverColor
         .toARGB32()
         .toRadixString(16)
@@ -78,9 +85,10 @@ class Book {
       'title': title,
       'author': author,
       'year': year,
-      'categories': categories.map((c) => c.name).toList(),
+      'categories': categories.map((e) => e.name).toList(),
       'description': description ?? '',
       'coverColor': hexColor,
+      'createdAt': Timestamp.fromDate(createdAt),
     };
   }
 }

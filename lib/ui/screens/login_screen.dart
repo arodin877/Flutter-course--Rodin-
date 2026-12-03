@@ -12,7 +12,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _isLoading = false;
-  String? _errorCode;
+  String? _errorMessage;
 
   @override
   void dispose() {
@@ -21,14 +21,38 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
+  String _mapAuthError(FirebaseAuthException e) {
+    switch (e.code) {
+      case 'invalid-email':
+        return 'Некорректный формат email';
+      case 'user-not-found':
+      case 'wrong-password':
+      case 'invalid-credential':
+        return 'Неверный email или пароль';
+      case 'email-already-in-use':
+        return 'Этот email уже зарегистрирован';
+      case 'weak-password':
+        return 'Пароль слишком короткий (минимум 6 символов)';
+      case 'network-request-failed':
+        return 'Нет подключения к интернету';
+      case 'too-many-requests':
+        return 'Слишком много попыток. Попробуйте позже';
+      default:
+        return 'Ошибка авторизации (${e.code})';
+    }
+  }
+
   Future<void> _signIn() async {
     final email = _emailController.text.trim();
     final password = _passwordController.text.trim();
-    if (email.isEmpty || password.isEmpty) return;
+    if (email.isEmpty || password.isEmpty) {
+      setState(() => _errorMessage = 'Введите email и пароль');
+      return;
+    }
 
     setState(() {
       _isLoading = true;
-      _errorCode = null;
+      _errorMessage = null;
     });
 
     try {
@@ -38,7 +62,11 @@ class _LoginScreenState extends State<LoginScreen> {
       );
     } on FirebaseAuthException catch (e) {
       if (mounted) {
-        setState(() => _errorCode = e.code);
+        setState(() => _errorMessage = _mapAuthError(e));
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _errorMessage = 'Ошибка входа: $e');
       }
     } finally {
       if (mounted) {
@@ -50,11 +78,14 @@ class _LoginScreenState extends State<LoginScreen> {
   Future<void> _register() async {
     final email = _emailController.text.trim();
     final password = _passwordController.text.trim();
-    if (email.isEmpty || password.isEmpty) return;
+    if (email.isEmpty || password.isEmpty) {
+      setState(() => _errorMessage = 'Введите email и пароль');
+      return;
+    }
 
     setState(() {
       _isLoading = true;
-      _errorCode = null;
+      _errorMessage = null;
     });
 
     try {
@@ -64,7 +95,11 @@ class _LoginScreenState extends State<LoginScreen> {
       );
     } on FirebaseAuthException catch (e) {
       if (mounted) {
-        setState(() => _errorCode = e.code);
+        setState(() => _errorMessage = _mapAuthError(e));
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _errorMessage = 'Ошибка регистрации: $e');
       }
     } finally {
       if (mounted) {
@@ -108,7 +143,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     keyboardType: TextInputType.emailAddress,
                     decoration: InputDecoration(
                       labelText: 'Email',
-                      hintText: 'user@mail.com',
+                      hintText: 'name@mail.ru',
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
@@ -126,10 +161,10 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                     ),
                   ),
-                  if (_errorCode != null) ...[
+                  if (_errorMessage != null) ...[
                     const SizedBox(height: 12),
                     Text(
-                      'Ошибка: $_errorCode',
+                      _errorMessage!,
                       style: const TextStyle(
                         color: Colors.redAccent,
                         fontWeight: FontWeight.w500,
