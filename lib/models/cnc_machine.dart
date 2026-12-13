@@ -7,11 +7,11 @@ class CncMachine {
   final String name;
   final String controller;
   final String operation;
-  final String program;     // Текущая УП (как в WINNUM / CNCVision)
-  final String mode;        // Режим: AUTO, JOG, MDI
-  final int feedOverride;   // Коррекция подачи F (%)
-  final int spindleOverride;// Коррекция шпинделя S (%)
-  final int partsCount;     // Изготовлено деталей
+  final String program;
+  final String mode;
+  final int feedOverride;
+  final int spindleOverride;
+  final int partsCount;
   final MachineStatus status;
   final String? alertMessage;
   final String? idleReason;
