@@ -58,7 +58,6 @@ class MachineDetailsScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Карточка текущего состояния станка
                 Container(
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
@@ -130,10 +129,7 @@ class MachineDetailsScreen extends StatelessWidget {
                     ],
                   ),
                 ),
-
                 const SizedBox(height: 16),
-
-                // Блок на всё оставшееся пространство экрана
                 Expanded(
                   child: Container(
                     padding: const EdgeInsets.all(20),
@@ -167,7 +163,6 @@ class MachineDetailsScreen extends StatelessWidget {
                           ],
                         ),
                         const SizedBox(height: 12),
-
                         Wrap(
                           spacing: 20,
                           runSpacing: 8,
@@ -177,10 +172,7 @@ class MachineDetailsScreen extends StatelessWidget {
                             _legendItem('Обслуживание', totalMaint, _maintColor),
                           ],
                         ),
-
                         const Divider(height: 28, color: Color(0xFFE2E8F0)),
-
-                        // 7 круговых диаграмм растянуты на всю ширину и высоту
                         Expanded(
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.stretch,

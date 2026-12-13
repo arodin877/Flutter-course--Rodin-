@@ -86,7 +86,6 @@ class _LineChartPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    // Горизонтальная сетка
     final gridPaint = Paint()
       ..color = const Color(0xFFE2E8F0)
       ..strokeWidth = 1;
@@ -118,7 +117,6 @@ class _LineChartPainter extends CustomPainter {
       }
     }
 
-    // Линия графика
     final linePaint = Paint()
       ..color = lineColor
       ..strokeWidth = 2.5
@@ -128,7 +126,6 @@ class _LineChartPainter extends CustomPainter {
 
     canvas.drawPath(path, linePaint);
 
-    // Точки на графике
     final dotFill = Paint()..color = lineColor;
     final dotBorder = Paint()
       ..color = Colors.white
