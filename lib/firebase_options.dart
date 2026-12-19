@@ -23,20 +23,11 @@ class DefaultFirebaseOptions {
       case TargetPlatform.android:
         return android;
       case TargetPlatform.iOS:
-        throw UnsupportedError(
-          'DefaultFirebaseOptions have not been configured for ios - '
-          'you can reconfigure this by running the FlutterFire CLI again.',
-        );
+        return ios;
       case TargetPlatform.macOS:
-        throw UnsupportedError(
-          'DefaultFirebaseOptions have not been configured for macos - '
-          'you can reconfigure this by running the FlutterFire CLI again.',
-        );
+        return macos;
       case TargetPlatform.windows:
-        throw UnsupportedError(
-          'DefaultFirebaseOptions have not been configured for windows - '
-          'you can reconfigure this by running the FlutterFire CLI again.',
-        );
+        return windows;
       case TargetPlatform.linux:
         throw UnsupportedError(
           'DefaultFirebaseOptions have not been configured for linux - '
@@ -53,17 +44,45 @@ class DefaultFirebaseOptions {
     apiKey: 'AIzaSyASah0z0yqufg5l1mPo4DUlROPE5xKsDL4',
     appId: '1:301698131973:web:f571710d79a3b04682d46c',
     messagingSenderId: '301698131973',
-    projectId: 'rodinflutter',
-    authDomain: 'rodinflutter.firebaseapp.com',
-    storageBucket: 'rodinflutter.firebasestorage.app',
+    projectId: 'cnc-monitoring-83d8b',
+    authDomain: 'cnc-monitoring-83d8b.firebaseapp.com',
+    storageBucket: 'cnc-monitoring-83d8b.firebasestorage.app',
     measurementId: 'G-NJDMFDRVBH',
   );
 
   static const FirebaseOptions android = FirebaseOptions(
     apiKey: 'AIzaSyBF9PKlhLQKT4e1iumXb-9cxu_M_AtWmag',
-    appId: '1:301698131973:android:bb54656f0a0dce7382d46c',
+    appId: '1:301698131973:android:4888ad1641e2e1c882d46c',
     messagingSenderId: '301698131973',
-    projectId: 'rodinflutter',
-    storageBucket: 'rodinflutter.firebasestorage.app',
+    projectId: 'cnc-monitoring-83d8b',
+    storageBucket: 'cnc-monitoring-83d8b.firebasestorage.app',
+  );
+
+  static const FirebaseOptions ios = FirebaseOptions(
+    apiKey: 'AIzaSyDsHsXTTwYLcPSj4QFnavBYbQiSrJoSIF0',
+    appId: '1:301698131973:ios:536374dc698d8d4f82d46c',
+    messagingSenderId: '301698131973',
+    projectId: 'cnc-monitoring-83d8b',
+    storageBucket: 'cnc-monitoring-83d8b.firebasestorage.app',
+    iosBundleId: 'com.example.monitoring',
+  );
+
+  static const FirebaseOptions macos = FirebaseOptions(
+    apiKey: 'AIzaSyDsHsXTTwYLcPSj4QFnavBYbQiSrJoSIF0',
+    appId: '1:301698131973:ios:536374dc698d8d4f82d46c',
+    messagingSenderId: '301698131973',
+    projectId: 'cnc-monitoring-83d8b',
+    storageBucket: 'cnc-monitoring-83d8b.firebasestorage.app',
+    iosBundleId: 'com.example.monitoring',
+  );
+
+  static const FirebaseOptions windows = FirebaseOptions(
+    apiKey: 'AIzaSyASah0z0yqufg5l1mPo4DUlROPE5xKsDL4',
+    appId: '1:301698131973:web:21fbd1cc3cd00d3082d46c',
+    messagingSenderId: '301698131973',
+    projectId: 'cnc-monitoring-83d8b',
+    authDomain: 'cnc-monitoring-83d8b.firebaseapp.com',
+    storageBucket: 'cnc-monitoring-83d8b.firebasestorage.app',
+    measurementId: 'G-RTWSDTX1VS',
   );
 }
